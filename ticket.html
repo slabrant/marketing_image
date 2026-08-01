@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ticket studio</title>
+<link rel="stylesheet" href="ticket.css">
+<style>
+  :root { --ink: #3d3929; --line: #e2ded3; }
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #f5f4ef;
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    padding: 48px 20px 80px;
+  }
+
+  h1 {
+    font-family: ui-serif, Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(1.8rem, 5vw, 3rem);
+    margin: 0;
+    text-align: center;
+  }
+  .sub { margin: 6px 0 0; opacity: .6; text-align: center; }
+
+  #preview { min-height: 380px; display: grid; place-items: center; padding: 30px; }
+
+  .panel {
+    width: min(880px, 100%);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px 22px;
+    font-size: 13px;
+  }
+  .panel h2 {
+    grid-column: 1 / -1;
+    margin: 4px 0 0;
+    font-size: 11px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    opacity: .45;
+    font-weight: 600;
+  }
+  label { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  label > span:first-child { white-space: nowrap; opacity: .7; }
+  input[type="range"] { flex: 1; min-width: 90px; }
+  input[type="text"], select { flex: 1; min-width: 0; }
+  input[type="text"], select, button, .filebtn {
+    padding: 6px 9px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #fff;
+    font: inherit;
+    color: inherit;
+  }
+  button, .filebtn { cursor: pointer; }
+  button:hover, .filebtn:hover { background: #faf9f5; }
+  .filebtn { display: inline-block; text-align: center; }
+  .filebtn input { display: none; }
+  .val { font-variant-numeric: tabular-nums; opacity: .5; width: 34px; text-align: right; }
+
+  .actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .primary { background: #1f1e1b; color: #fff; border-color: #1f1e1b; padding: 8px 16px; }
+  .primary:hover { background: #333029; }
+  .status { font-size: 12px; opacity: .6; }
+
+  .out {
+    width: min(880px, 100%);
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .out.show { display: flex; }
+  .out label { justify-content: flex-start; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .5; }
+  textarea {
+    width: 100%;
+    min-height: 76px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #fff;
+    resize: vertical;
+  }
+</style>
+</head>
+<body>
+
+<div>
+  <h1>Ticket studio</h1>
+  <p class="sub">Drop in an image, tune the shape, export a standalone page you can iframe.</p>
+</div>
+
+<div id="preview"></div>
+
+<div class="panel">
+
+  <h2>Image</h2>
+  <label class="filebtn"><span>Choose image…</span><input type="file" id="file" accept="image/*"></label>
+  <label><span>URL</span><input type="text" id="url" placeholder="https://… or ./art.png"></label>
+  <label><span>Use</span>
+    <select id="mode">
+      <option value="cover">image is the ticket</option>
+      <option value="contain">logo on paper</option>
+    </select>
+  </label>
+  <label><span>Crop</span>
+    <select id="fit"><option value="cover">fill</option><option value="contain">fit whole image</option></select>
+  </label>
+  <label><span>Focus</span>
+    <select id="pos">
+      <option value="center">centre</option>
+      <option value="top">top</option>
+      <option value="bottom">bottom</option>
+      <option value="left">left</option>
+      <option value="right">right</option>
+    </select>
+  </label>
+  <label><span>Match aspect</span><input type="checkbox" id="matchAspect"></label>
+
+  <!-- no value/checked attributes: every control is seeded from
+       TICKET_DEFAULTS on load, so the defaults live in one file -->
+  <h2>Shape</h2>
+  <label><span>Width</span><input type="range" id="w" min="240" max="900"><i class="val" id="wv"></i></label>
+  <label><span>Height</span><input type="range" id="h" min="140" max="600"><i class="val" id="hv"></i></label>
+  <label><span>Corner</span><input type="range" id="r" min="0" max="60"><i class="val" id="rv"></i></label>
+  <label><span>Notches</span><input type="range" id="notches" min="0" max="24"><i class="val" id="notchesv"></i></label>
+  <label><span>Depth</span><input type="range" id="depth" min="0" max="20"><i class="val" id="depthv"></i></label>
+  <label><span>Shadow</span><input type="range" id="shadow" min="0" max="1" step="0.05"><i class="val" id="shadowv"></i></label>
+
+  <h2>Print &amp; motion</h2>
+  <label><span>Printed chrome</span><input type="checkbox" id="chrome"></label>
+  <label><span>Grain</span><input type="checkbox" id="grain"></label>
+  <label><span>Entrance</span><input type="checkbox" id="entrance"></label>
+  <label><span>Idle float</span><input type="checkbox" id="float"></label>
+  <label><span>Hover tilt</span><input type="checkbox" id="tilt"></label>
+  <label><span>Drag</span><input type="checkbox" id="drag"></label>
+  <label><span>Flip on click</span><input type="checkbox" id="flip"></label>
+  <label><span>Accent</span><input type="text" id="accent" placeholder="auto or #c15f3c"></label>
+  <label><span>Tagline</span><input type="text" id="tagline" placeholder="Immediate access"></label>
+  <label><span>Strip text</span><input type="text" id="stripText"></label>
+  <label><span>Background</span><input type="text" id="bg" placeholder="transparent"></label>
+
+  <div class="actions">
+    <button class="primary" id="export">Export embeddable page</button>
+    <button id="copyPath">Copy clip-path</button>
+    <button id="reset">Reset</button>
+    <span class="status" id="status"></span>
+  </div>
+</div>
+
+<div class="out" id="out">
+  <label>ticket-embed.html downloaded — drop it next to your page, then:</label>
+  <textarea id="snippet" readonly></textarea>
+  <label>or point an iframe straight at embed.html with query params:</label>
+  <textarea id="snippetQuery" readonly></textarea>
+</div>
+
+<script src="ticket.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const status = msg => { $('status').textContent = msg; };
+
+/* the live preview is the same engine the export ships */
+const opts = Object.assign({}, TICKET_DEFAULTS, { src: placeholder() });
+let ticket = createTicket($('preview'), opts);
+
+/* ---- controls ----
+   One loop for every control. The DOM already knows each one's type, and
+   TICKET_DEFAULTS already knows its value, so neither is restated here. */
+const CONTROLS = ['w', 'h', 'r', 'notches', 'depth', 'shadow', 'mode', 'fit', 'pos',
+  'matchAspect', 'chrome', 'grain', 'entrance', 'float', 'tilt', 'drag', 'flip',
+  'accent', 'tagline', 'stripText', 'bg'];
+
+const readouts = {};
+
+CONTROLS.forEach(k => {
+  const input = $(k);
+  const check = input.type === 'checkbox';
+  const range = input.type === 'range';
+  const live = range || input.type === 'text';       // text and sliders update as you go
+
+  if (check) input.checked = !!opts[k]; else input.value = opts[k];
+  if (range) readouts[k] = $(k + 'v');
+  if (range) readouts[k].textContent = opts[k];
+
+  input.addEventListener(live ? 'input' : 'change', () => {
+    if (range) readouts[k].textContent = input.value;
+    ticket.update({ [k]: check ? input.checked : range ? input.valueAsNumber : input.value });
+  });
+});
+
+// "match aspect" derives the height from the image, so the slider follows
+$('preview').addEventListener('tkt:load', () => {
+  $('h').value = ticket.options.h;
+  readouts.h.textContent = ticket.options.h;
+});
+
+/* ---- image in ---- */
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  status('reading ' + f.name + '…');
+  ticket.update({ src: await fileToDataUri(f) });
+  status(f.name + ' · ' + Math.round(f.size / 1024) + ' KB');
+});
+
+$('url').addEventListener('change', e => {
+  const v = e.target.value.trim();
+  if (!v) return;
+  ticket.update({ src: v });
+  status('loaded from URL');
+});
+
+function fileToDataUri(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.onerror = rej;
+    fr.readAsDataURL(file);
+  });
+}
+
+/* ---- export ---------------------------------------------------------
+   The export is embed.html with its two external references inlined and
+   the authored options baked in — not a second copy of that page. Change
+   the embed shell once and both delivery paths follow.
+------------------------------------------------------------------- */
+const assets = {};                          // fetched once, reused per export
+const asset = name => (assets[name] ||= fetch(name).then(r => r.text()));
+
+$('export').addEventListener('click', async () => {
+  status('building…');
+  try {
+    const [shell, css, js] = await Promise.all(
+      ['embed.html', 'ticket.css', 'ticket.js'].map(asset));
+
+    // the studio preview is pinned to its px size; the export always fills
+    // its frame, treating w/h as the design size to scale from
+    const o = Object.assign({}, ticket.options, TICKET_EMBED_DEFAULTS);
+
+    // a remote URL still works in the export, but inlining makes it portable
+    if (o.src && !o.src.startsWith('data:')) {
+      try { o.src = await urlToDataUri(o.src); }
+      catch { status('note: image left as a URL (blocked by CORS)'); }
+    }
+
+    const html = buildExport(shell, css, js, o);
+    download(html, 'ticket-embed.html', 'text/html');
+
+    // the ticket scales to whatever box the iframe gets, so give the iframe a
+    // fluid width and hold the aspect ratio it was designed at
+    const frame = ticketFrameSize(o);
+    const query = ticketOptionsToQuery(
+      o.src.startsWith('data:') ? Object.assign({}, o, { src: './your-image.png' }) : o);
+
+    $('snippet').value = iframeSnippet('ticket-embed.html', frame);
+    $('snippetQuery').value = iframeSnippet('embed.html?' + query, frame);
+    $('out').classList.add('show');
+    status('exported · ' + Math.round(html.length / 1024) + ' KB');
+  } catch (err) {
+    console.error(err);
+    status('export failed — serve this folder over http (file:// blocks fetch)');
+  }
+});
+
+function buildExport(shell, css, js, o) {
+  // only what was actually authored gets baked; the rest stays at the
+  // engine's own defaults, exactly as the query-string codec treats them
+  const baked = JSON.stringify(ticketNonDefaultOptions(o));
+  // closing script tags below are written as <\/script>: an unescaped one ends
+  // THIS inline script at parse time, in a search string or a comment alike
+  return shell
+    .replace('<link rel="stylesheet" href="ticket.css">', `<style>\n${css}\n<\/style>`)
+    .replace('<script src="ticket.js"><\/script>', `<script>\n${js}\n<\/script>`)
+    .replace('const baked = {};', `const baked = ${baked};`);
+}
+
+function iframeSnippet(src, frame) {
+  return `<iframe src="${src}" title="Ticket" scrolling="no" loading="lazy"\n` +
+         `        style="width:100%;max-width:${frame.w}px;aspect-ratio:${frame.w} / ${frame.h};border:0"></iframe>`;
+}
+
+const urlToDataUri = async url =>
+  fileToDataUri(await fetch(url, { mode: 'cors' }).then(r => r.blob()));
+
+function download(text, name, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+$('copyPath').addEventListener('click', () => {
+  navigator.clipboard.writeText(`clip-path: path("${ticket.path()}");`);
+  status('clip-path copied');
+});
+
+$('reset').addEventListener('click', () => location.reload());
+
+/* placeholder so the studio shows something before you pick a file */
+function placeholder() {
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+    <svg xmlns="http://www.w3.org/2000/svg" width="800" height="440" viewBox="0 0 800 440">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#e8a87c"/>
+          <stop offset="1" stop-color="#b05c3b"/>
+        </linearGradient>
+      </defs>
+      <rect width="800" height="440" fill="url(#g)"/>
+      <g fill="rgba(255,255,255,.9)">
+        <circle cx="400" cy="196" r="20"/>
+        ${Array.from({ length: 8 }, (_, i) =>
+          `<rect x="392" y="130" width="16" height="56" rx="8" transform="rotate(${i * 45} 400 196)"/>`).join('')}
+      </g>
+      <text x="400" y="330" text-anchor="middle" font-family="Georgia,serif" font-size="46"
+            fill="rgba(255,255,255,.95)">your image here</text>
+    </svg>`);
+}
+</script>
+</body>
+</html>

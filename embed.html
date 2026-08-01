@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ticket</title>
+<link rel="stylesheet" href="ticket.css">
+<style>
+  /* transparent by default so it sits on whatever the host page uses;
+     pass ?bg=%23f5f4ef to paint one */
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+  }
+  /* fill the iframe — the engine scales the ticket to fit this box */
+  #host { width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div id="host"></div>
+<script src="ticket.js"></script>
+<script>
+  /* This page is also the export template: the studio inlines the two tags
+     above and replaces `baked` with the options you authored. Query params
+     still win, so one exported file can be reused with variations. */
+  const baked = {};
+
+  createTicket(document.getElementById('host'),
+    Object.assign({}, TICKET_EMBED_DEFAULTS, baked, ticketOptionsFromQuery()));
+</script>
+</body>
+</html>
